@@ -16,7 +16,6 @@ pub type SharedEngine = Mutex<SingingMaterials<'static>>;
 pub type SampleHistory = Mutex<VecDeque<f32>>;
 
 pub const SAMPLE_HISTORY_SIZE: usize = 8192;
-pub const WAVEFORM_SIZE: usize = 512;
 
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
