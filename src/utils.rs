@@ -34,10 +34,13 @@ pub fn get_mag_spectrum(samples: &Vec<f32>, sample_rate: u32) -> Vec<(f64, f64)>
         .iter()
         .enumerate()
         .map(|(i, c)| {
-            (
-                (i as f64 * sample_rate as f64 / size as f64),
-                c.norm() as f64,
-            )
+            let freq = i as f64 * sample_rate as f64 / size as f64;
+            // Hann-windowed FFT of a sine with amplitude A peaks at A·N/4,
+            // so dividing by N/4 gives back A, whatever the window size.
+            let amp = c.norm() as f64 / (size as f64 / 4.0);
+            // dB relative to full scale (1.0 = 0 dBFS); floor avoids log10(0) = -inf
+            let db = 20.0 * amp.max(1e-6).log10();
+            (freq, db)
         })
         .collect()
 }

@@ -22,7 +22,7 @@ use ratatui::{
 };
 use std::time::Duration;
 
-use crate::{SAMPLE_HISTORY_SIZE, SampleHistory, SharedEngine, log, utils::get_mag_spectrum};
+use crate::{SampleHistory, SharedEngine, log, utils::get_mag_spectrum};
 
 const FRAME_INTERVAL: Duration = Duration::from_millis(33);
 const PARAM_WIDTH: u16 = 9;
@@ -31,7 +31,6 @@ const PARAM_HEIGHT: u16 = 4;
 // UI palette — warm gold accents against cool mint/amber charts, tuned for dark terminals
 const COLOR_TITLE: Color = Color::Rgb(238, 200, 130);
 const COLOR_SELECTED_BG: Color = Color::Rgb(88, 78, 168);
-const COLOR_WAVEFORM: Color = Color::Rgb(104, 224, 183);
 const COLOR_SPECTRUM: Color = Color::Rgb(247, 164, 96);
 const COLOR_AXIS: Color = Color::Rgb(112, 122, 142);
 const COLOR_QUIT: Color = Color::Rgb(240, 122, 132);
@@ -212,47 +211,14 @@ fn render_visualizations(
     sample_history: Vec<f32>,
     sample_rate: u32,
 ) {
-    let visualization_subsections =
-        Layout::horizontal([Constraint::Percentage(50), Constraint::Percentage(50)])
-            .spacing(1)
-            .split(area);
-
-    // waveform
-    let index_sample_pairs: Vec<(f64, f64)> = sample_history
-        .iter()
-        .enumerate()
-        .map(|(i, v)| (i as f64, *v as f64))
-        .collect();
-
-    let waveform_dataset = Dataset::default()
-        .marker(symbols::Marker::Braille)
-        .graph_type(GraphType::Line)
-        .style(Style::default().fg(COLOR_WAVEFORM))
-        .data(&index_sample_pairs);
-
-    let waveform_chart = Chart::new(vec![waveform_dataset])
-        .block(Block::bordered().border_style(Style::default().fg(COLOR_AXIS)))
-        .x_axis(
-            Axis::default()
-                .bounds([0.0, SAMPLE_HISTORY_SIZE as f64])
-                .style(Style::default().fg(COLOR_AXIS)),
-        )
-        .y_axis(
-            Axis::default()
-                .bounds([-1.0, 1.0])
-                .style(Style::default().fg(COLOR_AXIS)),
-        );
-    frame.render_widget(waveform_chart, visualization_subsections[0]);
-
     // magnitude spectrum (logarithmic x-axis)
     // TODO: add x-axis labels (non-trivial to do nice octave-spaced labels in ratatui; leaving for now)
-    let min_freq = sample_rate as f64 / SAMPLE_HISTORY_SIZE as f64;
-    let max_freq = sample_rate as f64 / 2.0;
+    let min_freq: f64 = 30.0;
+    let max_freq: f64 = 8000.0;
 
-    let samples = sample_history.iter().map(|s| *s).collect();
-    let freq_mag_pairs: Vec<(f64, f64)> = get_mag_spectrum(&samples, sample_rate)
+    let freq_mag_pairs: Vec<(f64, f64)> = get_mag_spectrum(&sample_history, sample_rate)
         .into_iter()
-        .filter(|(freq, _)| *freq >= min_freq)
+        .filter(|(freq, _)| *freq >= min_freq && *freq <= max_freq)
         .map(|(freq, mag)| (freq.log10(), mag))
         .collect();
     let mag_dataset = Dataset::default()
@@ -271,11 +237,11 @@ fn render_visualizations(
         )
         .y_axis(
             Axis::default()
-                .bounds([0.0, 30.0])
+                .bounds([-80.0, 0.0])
                 .style(Style::default().fg(COLOR_AXIS))
-                .title("magnitude"),
+                .title("dB"),
         );
-    frame.render_widget(mag_chart, visualization_subsections[1]);
+    frame.render_widget(mag_chart, area);
 }
 
 fn render_logs(frame: &mut Frame, area: Rect) {

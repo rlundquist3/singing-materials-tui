@@ -15,7 +15,7 @@ use crate::{
 pub type SharedEngine = Mutex<SingingMaterials<'static>>;
 pub type SampleHistory = Mutex<VecDeque<f32>>;
 
-pub const SAMPLE_HISTORY_SIZE: usize = 512;
+pub const SAMPLE_HISTORY_SIZE: usize = 8192;
 
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
